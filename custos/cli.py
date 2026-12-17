@@ -18,12 +18,24 @@ def _format_session_markdown(session, events) -> str:
         "",
         "```text",
     ]
+    filtered = []
     for ev in events:
         tag = "IN " if ev["direction"] == "in" else "OUT"
         ts = ev["timestamp_utc"]
-        text = (ev["clean_data"] or "").rstrip("\n")
-        if text:
-            lines.append(f"[{ts}] {tag} | {text}")
+        body = (ev["clean_data"] or "").strip("\n")
+        if not body:
+            continue
+        # Схлопываем посимвольные перерисовки PSReadLine (e -> ex -> exi -> exit)
+        norm = body.lstrip("> ").strip()
+        if tag == "OUT" and filtered and filtered[-1][1] == "OUT":
+            prev_norm = filtered[-1][2].lstrip("> ").strip()
+            if prev_norm and norm and norm.startswith(prev_norm):
+                filtered[-1] = (ts, tag, body)
+                continue
+        filtered.append((ts, tag, body))
+
+    for ts, tag, body in filtered:
+        lines.append(f"[{ts}] {tag} | {body}")
     lines.append("```")
     return "\n".join(lines)
 
