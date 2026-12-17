@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Optional
 
 from .db import CustosDB
+from .pty_runner import run_pty_session
 
 
 def _format_session_markdown(session, events) -> str:
@@ -28,12 +29,19 @@ def _format_session_markdown(session, events) -> str:
 
 
 def _copy_to_clipboard(text: str) -> None:
-    proc = subprocess.run(
+    subprocess.run(
         ["clip.exe"],
         input=text.encode("utf-16-le"),
         check=True,
     )
-    _ = proc
+
+
+def cmd_ps(db: CustosDB, args) -> int:
+    return run_pty_session(db, "ps", cwd=args.cwd)
+
+
+def cmd_cmd(db: CustosDB, args) -> int:
+    return run_pty_session(db, "cmd", cwd=args.cwd)
 
 
 def cmd_sessions(db: CustosDB, args) -> int:
@@ -96,6 +104,14 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--db", type=Path, default=None, help="Путь к SQLite БД (по умолчанию %%LOCALAPPDATA%%\\Custos\\custos.db)")
     sub = p.add_subparsers(dest="command", required=True)
 
+    sp_ps = sub.add_parser("ps", help="Запустить записываемую сессию PowerShell")
+    sp_ps.add_argument("--cwd", default=None, help="Рабочая папка")
+    sp_ps.set_defaults(func=cmd_ps)
+
+    sp_cmd = sub.add_parser("cmd", help="Запустить записываемую сессию CMD")
+    sp_cmd.add_argument("--cwd", default=None, help="Рабочая папка")
+    sp_cmd.set_defaults(func=cmd_cmd)
+
     sp_s = sub.add_parser("sessions", help="Показать последние сессии")
     sp_s.add_argument("--limit", type=int, default=20)
     sp_s.set_defaults(func=cmd_sessions)
@@ -126,4 +142,3 @@ def main(argv=None) -> int:
         return args.func(db, args)
     finally:
         db.close()
-
