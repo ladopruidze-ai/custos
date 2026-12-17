@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "custos-term"
+version = "0.2.0"
+description = "Lightweight Windows PowerShell/CMD terminal logger (ConPTY + SQLite WAL/FTS5) with clean Markdown export for AI chats."
+requires-python = ">=3.11"
+dependencies = ["pywinpty>=2.0"]
+
+[project.scripts]
+custos = "custos.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["custos*"]
